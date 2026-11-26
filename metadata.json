@@ -1,0 +1,6 @@
+{
+  "name": "TalkTantra",
+  "description": "Voice-first free-tier AI citizen assistance platform for legal guidance, document intelligence, loan affordability assessment, and guided action drafts.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GROQ_API"]
+}
