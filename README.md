@@ -142,7 +142,7 @@ http://localhost:3000
 
 ## ⚠️ Important Note
 
-TalkTantra is an AI-powered citizen assistance prototype. Its responses are intended to provide general information and guidance, not replace qualified legal, financial or government-authority advice. Users should verify important information with official sources.
+TalkTantra is an AI-powered citizen assistance prototype. Its responses are intended to provide general information and guidance, not replace qualified legal, financial or government-authority advice but due to unavailability of API keys the few features might not work. Users should verify important information with official sources.
 
 ## 📌 Project Status
 
