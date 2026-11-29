@@ -18,6 +18,7 @@ import { VoiceMicButton } from './VoiceMicButton';
 import { speakText, stopAllSpeech } from '../utils/speech';
 import { fetchApiJson } from '../utils/api';
 import { getTranslations } from '../utils/i18n';
+import { ScalesBooksIllustration } from './Illustrations';
 
 interface LegalAssistantViewProps {
   language: SupportedLanguage;
@@ -127,15 +128,20 @@ export function LegalAssistantView({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
+      <div className="bg-white border border-[#E5E7F0] rounded-2xl shadow-xs p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
-              {getTranslations(language).modules.legalTitle}
-            </h1>
-            <p className="text-base text-slate-600 mt-1">
-              {getTranslations(language).modules.legalSubtitle}
-            </p>
+          <div className="flex items-start gap-3.5">
+            <span className="w-11 h-11 rounded-xl bg-[#F3EEFF] text-[#6D28D9] flex items-center justify-center shrink-0 mt-0.5">
+              <Scale className="w-6 h-6" aria-hidden="true" />
+            </span>
+            <div>
+              <h1 className="text-2xl font-bold font-display text-[#1B1642]">
+                {getTranslations(language).modules.legalTitle}
+              </h1>
+              <p className="text-sm text-[#64748B] mt-0.5">
+                {getTranslations(language).modules.legalSubtitle}
+              </p>
+            </div>
           </div>
           <VoiceMicButton
             language={language}
@@ -150,10 +156,12 @@ export function LegalAssistantView({
           />
         </div>
 
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_200px] gap-6 items-center">
+          <div className="space-y-5 min-w-0">
         {/* Common Scenarios */}
         <div className="space-y-2">
-          <p className="text-sm font-semibold text-slate-700">
-            Quick civic grievance examples:
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+            Quick civic grievance examples
           </p>
           <div className="flex flex-wrap gap-2">
             {LEGAL_SCENARIOS.map((sc) => (
@@ -165,7 +173,7 @@ export function LegalAssistantView({
                   setIssueDescription(sc.description);
                   setErrorMessage('');
                 }}
-                className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-blue-50 hover:text-blue-900 text-sm font-medium text-slate-800 border border-transparent hover:border-blue-200 transition-colors"
+                className="px-3.5 py-2 rounded-xl bg-[#F8FAFC] hover:bg-[#1749F5]/[0.06] text-xs sm:text-sm font-medium text-[#101B35] hover:text-[#1749F5] border border-[#E2E8F0] hover:border-[#1749F5]/35 transition-all"
               >
                 {sc.label}
               </button>
@@ -175,14 +183,14 @@ export function LegalAssistantView({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label htmlFor="legal-category" className="block text-sm font-semibold text-slate-800">
+            <label htmlFor="legal-category" className="block text-sm font-semibold text-[#101B35]">
               Issue Category
             </label>
             <select
               id="legal-category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-base text-slate-900 focus:outline-none focus:border-blue-700"
+              className="w-full h-11 px-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm font-medium text-[#101B35] focus:outline-none focus:border-[#1749F5] focus:bg-white transition-colors"
             >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -193,7 +201,7 @@ export function LegalAssistantView({
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="legal-region" className="block text-sm font-semibold text-slate-800">
+            <label htmlFor="legal-region" className="block text-sm font-semibold text-[#101B35]">
               State or Region (Optional)
             </label>
             <input
@@ -202,13 +210,13 @@ export function LegalAssistantView({
               value={stateOrRegion}
               onChange={(e) => setStateOrRegion(e.target.value)}
               placeholder="e.g., Maharashtra, Tamil Nadu, Uttar Pradesh"
-              className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-base text-slate-900 focus:outline-none focus:border-blue-700"
+              className="w-full h-11 px-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#101B35] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1749F5] focus:bg-white transition-colors"
             />
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="legal-description" className="block text-sm font-semibold text-slate-800">
+          <label htmlFor="legal-description" className="block text-sm font-semibold text-[#101B35]">
             Explain what happened in your own words
           </label>
           <textarea
@@ -217,7 +225,7 @@ export function LegalAssistantView({
             value={issueDescription}
             onChange={(e) => setIssueDescription(e.target.value)}
             placeholder="Example: I applied for my caste certificate 45 days ago at the Tehsil office, and they rejected it without giving a written reason..."
-            className="w-full p-4 rounded-xl bg-white border border-slate-300 text-base text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-blue-700"
+            className="w-full p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#101B35] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1749F5] focus:bg-white transition-colors"
           />
         </div>
 
@@ -233,7 +241,7 @@ export function LegalAssistantView({
             type="button"
             disabled={isLoading}
             onClick={() => void handleSubmit()}
-            className="inline-flex items-center justify-center gap-2 min-h-[50px] px-6 py-3 rounded-xl bg-blue-700 text-white text-base font-semibold hover:bg-blue-800 disabled:opacity-50 transition-colors"
+            className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-2.5 rounded-full bg-gradient-to-r from-[#6D28D9] to-[#7C3AED] text-white text-sm font-semibold shadow-md shadow-purple-600/20 hover:from-[#5B21B6] hover:to-[#6D28D9] active:scale-[0.99] disabled:opacity-50 transition-all"
           >
             {isLoading ? (
               <>
@@ -248,23 +256,32 @@ export function LegalAssistantView({
             )}
           </button>
         </div>
+          </div>
+
+          {/* Scales of Justice + Law Books illustration (from approved design) */}
+          <div className="hidden lg:flex items-center justify-center" aria-hidden="true">
+            <ScalesBooksIllustration className="w-full max-w-[200px] h-auto" />
+          </div>
+        </div>
       </div>
 
       {/* Results View */}
       {result && (
         <div className="space-y-6">
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl shadow-xs p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
               <div>
-                <p className="text-sm font-medium text-blue-700">Verified Legal Guidance</p>
-                <h2 className="text-2xl font-bold text-slate-900 mt-0.5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#1749F5]">
+                  Verified Legal Guidance
+                </p>
+                <h2 className="text-xl sm:text-2xl font-bold font-display text-[#101B35] mt-0.5">
                   {result.issueTitle}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => void handleListen()}
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-[#101B35] text-white text-sm font-semibold hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
               >
                 {isSpeaking ? (
                   <>
@@ -360,13 +377,13 @@ export function LegalAssistantView({
           </div>
 
           {/* Generated Complaint Draft Preview */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl shadow-xs p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h3 className="text-xl font-bold text-slate-900">
+                <h3 className="text-lg sm:text-xl font-bold font-display text-[#101B35]">
                   Generated Complaint / Grievance Draft
                 </h3>
-                <p className="text-sm text-slate-600 mt-0.5">
+                <p className="text-sm text-[#64748B] mt-0.5">
                   Send this draft to My Actions to edit your personal details and approve it
                   before saving or submitting.
                 </p>
@@ -378,10 +395,10 @@ export function LegalAssistantView({
                   onSaveDraft(result.draft, 'Legal Assistant');
                   setDraftSaved(true);
                 }}
-                className={`inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                className={`inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl text-sm font-semibold transition-all whitespace-nowrap shrink-0 ${
                   draftSaved
                     ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
-                    : 'bg-blue-700 text-white hover:bg-blue-800'
+                    : 'bg-[#1749F5] text-white shadow-sm shadow-[#1749F5]/20 hover:bg-[#123CD1]'
                 }`}
               >
                 <FilePlus2 className="w-4 h-4" aria-hidden="true" />

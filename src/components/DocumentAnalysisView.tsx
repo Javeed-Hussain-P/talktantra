@@ -20,6 +20,7 @@ import type {
 import { speakText, stopAllSpeech } from '../utils/speech';
 import { fetchApiJson } from '../utils/api';
 import { getTranslations } from '../utils/i18n';
+import { DocumentMagnifierIllustration } from './Illustrations';
 
 interface DocumentAnalysisViewProps {
   language: SupportedLanguage;
@@ -148,28 +149,34 @@ export function DocumentAnalysisView({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
+      <div className="bg-white border border-[#E5E7F0] rounded-2xl shadow-xs p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
-              {getTranslations(language).modules.docsTitle}
-            </h1>
-            <p className="text-base text-slate-600 mt-1">
-              {getTranslations(language).modules.docsSubtitle}
-            </p>
+          <div className="flex items-start gap-3.5">
+            <span className="w-11 h-11 rounded-xl bg-[#F3EEFF] text-[#6D28D9] flex items-center justify-center shrink-0 mt-0.5">
+              <FileText className="w-6 h-6" aria-hidden="true" />
+            </span>
+            <div>
+              <h1 className="text-2xl font-bold font-display text-[#1B1642]">
+                {getTranslations(language).modules.docsTitle}
+              </h1>
+              <p className="text-sm text-[#64748B] mt-0.5">
+                {getTranslations(language).modules.docsSubtitle}
+              </p>
+            </div>
           </div>
           <button
             type="button"
             disabled={isAnalyzing}
             onClick={() => void analyzeSampleNotice()}
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm font-semibold hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-full border border-[#DDD6FE] bg-[#F8F6FF] text-[#6D28D9] text-xs sm:text-sm font-semibold hover:bg-[#F3EEFF] transition-colors whitespace-nowrap shrink-0"
           >
-            <FileText className="w-4 h-4 text-blue-700" aria-hidden="true" />
+            <FileText className="w-4 h-4" aria-hidden="true" />
             <span>{getTranslations(language).modules.docsSampleBtn}</span>
           </button>
         </div>
 
-        {/* Upload Dropzone */}
+        {/* Upload Dropzone + Document/Magnifier illustration (from approved design) */}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_190px] gap-6 items-center">
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -181,10 +188,10 @@ export function DocumentAnalysisView({
             setIsDragging(false);
             handleFilePicked(e.dataTransfer.files?.[0]);
           }}
-          className={`border-2 border-dashed rounded-2xl p-8 text-center transition-colors ${
+          className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all ${
             isDragging
-              ? 'border-blue-700 bg-blue-50'
-              : 'border-slate-300 bg-slate-50 hover:border-slate-400'
+              ? 'border-[#7C3AED] bg-[#F3EEFF]'
+              : 'border-[#D8CCFF] bg-[#FAF8FF] hover:border-[#8B5CF6]'
           }`}
         >
           <input
@@ -196,33 +203,40 @@ export function DocumentAnalysisView({
             id="document-upload-input"
           />
 
-          <div className="max-w-md mx-auto space-y-3">
-            <div className="w-14 h-14 rounded-2xl bg-white border border-slate-200 flex items-center justify-center mx-auto">
+          <div className="max-w-md mx-auto space-y-3.5">
+            <div className="w-14 h-14 rounded-2xl bg-[#EDE7FE] text-[#6D28D9] flex items-center justify-center mx-auto">
               {isAnalyzing ? (
-                <Loader2 className="w-7 h-7 text-blue-700 animate-spin" aria-hidden="true" />
+                <Loader2 className="w-7 h-7 animate-spin" aria-hidden="true" />
               ) : (
-                <FileUp className="w-7 h-7 text-blue-700" aria-hidden="true" />
+                <FileUp className="w-7 h-7" aria-hidden="true" />
               )}
             </div>
 
             <div>
-              <p className="text-lg font-bold text-slate-900">
+              <p className="text-base sm:text-lg font-bold font-display text-[#1B1642]">
                 {isAnalyzing
                   ? 'Reading and checking your document...'
                   : selectedFile
                     ? `Selected: ${selectedFile.name}`
                     : 'Upload a PDF or Document Photo'}
               </p>
-              <p className="text-sm text-slate-600 mt-1">
-                Supports PDF, PNG, JPG, WEBP, and TXT up to 10 MB.
-              </p>
+              <div className="flex flex-wrap items-center justify-center gap-1.5 mt-2">
+                {['PDF', 'PNG', 'JPG', 'WEBP', 'TXT', 'Max 10 MB'].map((fmt) => (
+                  <span
+                    key={fmt}
+                    className="px-2 py-0.5 rounded-md bg-white border border-[#E5E7F0] font-mono text-[11px] font-medium text-[#64748B]"
+                  >
+                    {fmt}
+                  </span>
+                ))}
+              </div>
             </div>
 
             <button
               type="button"
               disabled={isAnalyzing}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-2.5 rounded-xl bg-blue-700 text-white text-base font-semibold hover:bg-blue-800 disabled:opacity-50 transition-colors"
+              className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-gradient-to-r from-[#6D28D9] to-[#7C3AED] text-white text-sm font-semibold shadow-md shadow-purple-600/20 hover:from-[#5B21B6] hover:to-[#6D28D9] active:scale-[0.99] disabled:opacity-50 transition-all"
             >
               <FileUp className="w-5 h-5" aria-hidden="true" />
               <span>{getTranslations(language).modules.docsChooseFile}</span>
@@ -230,7 +244,12 @@ export function DocumentAnalysisView({
           </div>
         </div>
 
-        <label className="flex items-start gap-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700 cursor-pointer">
+        <div className="hidden lg:flex items-center justify-center" aria-hidden="true">
+          <DocumentMagnifierIllustration className="w-full max-w-[190px] h-auto" />
+        </div>
+        </div>
+
+        <label className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#FAF8FF] border border-[#E5E7F0] text-sm text-slate-700 cursor-pointer">
           <input
             type="checkbox"
             checked={uploadConsent}
@@ -267,30 +286,30 @@ export function DocumentAnalysisView({
       {analysis && (
         <div className="space-y-6">
           {/* Plain Summary */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl shadow-xs p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
               <div>
-                <p className="text-sm font-medium text-slate-600">
+                <p className="text-xs font-medium text-[#64748B]">
                   {analysis.documentType} · {analysis.fileName} ·{' '}
                   <span className="tabular-nums">
                     {analysis.pageCountEstimate}{' '}
                     {analysis.pageCountEstimate === 1 ? 'page' : 'pages'}
                   </span>
                 </p>
-                <h2 className="text-2xl font-bold text-slate-900 mt-0.5">
+                <h2 className="text-xl sm:text-2xl font-bold font-display text-[#101B35] mt-0.5">
                   Plain-Language Summary
                 </h2>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => void handleListenSummary()}
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition-colors whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-[#101B35] text-white text-sm font-semibold hover:bg-slate-800 transition-colors whitespace-nowrap"
                 >
                   {isSpeaking ? (
                     <>
-                      <Square className="w-4 h-4 fill-current" aria-hidden="true" />
+                      <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                       <span>Stop Audio</span>
                     </>
                   ) : (
@@ -308,9 +327,9 @@ export function DocumentAnalysisView({
                       `Document "${analysis.fileName}" (${analysis.documentType}): ${analysis.plainSummary}`
                     )
                   }
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm font-semibold hover:bg-slate-50 transition-colors whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl border border-[#E2E8F0] bg-white text-[#101B35] text-sm font-semibold hover:bg-slate-50 transition-colors whitespace-nowrap"
                 >
-                  <MessageSquare className="w-4 h-4 text-blue-700" aria-hidden="true" />
+                  <MessageSquare className="w-4 h-4 text-[#1749F5]" aria-hidden="true" />
                   <span>Ask Voice AI</span>
                 </button>
               </div>

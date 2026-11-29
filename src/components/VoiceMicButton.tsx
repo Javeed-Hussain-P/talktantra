@@ -207,12 +207,12 @@ export function VoiceMicButton({
         onClick={handleToggle}
         disabled={disabled || status === 'transcribing'}
         aria-label={status === 'listening' ? 'Stop voice recording' : idleLabel}
-        className={`inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
+        className={`inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-full text-sm font-semibold transition-all whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED] ${
           status === 'listening'
-            ? 'bg-red-700 text-white hover:bg-red-800'
+            ? 'bg-red-600 text-white hover:bg-red-700'
             : status === 'transcribing'
               ? 'bg-slate-200 text-slate-700 cursor-wait'
-              : 'bg-blue-700 text-white hover:bg-blue-800'
+              : 'bg-gradient-to-r from-[#6D28D9] to-[#7C3AED] text-white shadow-sm shadow-purple-600/20 hover:from-[#5B21B6] hover:to-[#6D28D9]'
         }`}
       >
         {status === 'listening' ? (

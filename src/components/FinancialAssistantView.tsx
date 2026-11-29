@@ -19,6 +19,7 @@ import { calculateLoanAffordability, formatINR } from '../utils/loanMath';
 import { speakText, stopAllSpeech } from '../utils/speech';
 import { fetchApiJson } from '../utils/api';
 import { getTranslations } from '../utils/i18n';
+import { CoinsChartIllustration, RepaymentChart } from './Illustrations';
 
 interface FinancialAssistantViewProps {
   language: SupportedLanguage;
@@ -98,19 +99,24 @@ export function FinancialAssistantView({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-slate-200 rounded-2xl p-6">
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
-          {getTranslations(language).modules.financeTitle}
-        </h1>
-        <p className="text-base text-slate-600 mt-1">
-          {getTranslations(language).modules.financeSubtitle}
-        </p>
+      <div className="bg-white border border-[#E5E7F0] rounded-2xl shadow-xs p-6 flex items-start gap-3.5">
+        <span className="w-11 h-11 rounded-xl bg-[#F3EEFF] text-[#6D28D9] flex items-center justify-center shrink-0 mt-0.5">
+          <Calculator className="w-6 h-6" aria-hidden="true" />
+        </span>
+        <div>
+          <h1 className="text-2xl font-bold font-display text-[#1B1642]">
+            {getTranslations(language).modules.financeTitle}
+          </h1>
+          <p className="text-sm text-[#64748B] mt-0.5">
+            {getTranslations(language).modules.financeSubtitle}
+          </p>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Input Form */}
-        <div className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
-          <h2 className="text-xl font-bold text-slate-900">Your Household & Loan Numbers</h2>
+        <div className="lg:col-span-6 bg-white border border-[#E5E7F0] rounded-2xl shadow-xs p-6 space-y-5">
+          <h2 className="text-lg font-bold font-display text-[#1B1642]">Your Household &amp; Loan Numbers</h2>
 
           <div className="space-y-1.5">
             <label htmlFor="loan-purpose" className="block text-sm font-semibold text-slate-800">
@@ -272,7 +278,7 @@ export function FinancialAssistantView({
             type="button"
             disabled={isLoadingAdvice}
             onClick={() => void handleGetAdvice()}
-            className="w-full inline-flex items-center justify-center gap-2 min-h-[50px] px-5 py-3 rounded-xl bg-blue-700 text-white text-base font-semibold hover:bg-blue-800 disabled:opacity-50 transition-colors"
+            className="w-full inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full bg-gradient-to-r from-[#6D28D9] to-[#7C3AED] text-white text-sm font-semibold shadow-md shadow-purple-600/20 hover:from-[#5B21B6] hover:to-[#6D28D9] active:scale-[0.99] disabled:opacity-50 transition-all"
           >
             {isLoadingAdvice ? (
               <>
@@ -290,7 +296,7 @@ export function FinancialAssistantView({
 
         {/* Live Calculation & Risk Analysis */}
         <div className="lg:col-span-6 space-y-6">
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl shadow-xs p-6 space-y-5">
             {/* Verdict Banner */}
             <div
               className={`p-4 rounded-xl border flex items-start gap-3 ${
@@ -321,58 +327,78 @@ export function FinancialAssistantView({
                   </span>
                 </p>
               </div>
+              <CoinsChartIllustration className="hidden sm:block w-28 h-[76px] shrink-0 self-center" />
             </div>
 
             {/* Key Figures Grid */}
             <div className="grid grid-cols-2 gap-4 pt-1">
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-                <p className="text-sm text-slate-600">Monthly EMI</p>
-                <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
+              <div className="p-4 rounded-xl bg-[#1749F5]/[0.06] border border-[#1749F5]/20">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#1749F5]">
+                  Monthly EMI
+                </p>
+                <p className="text-2xl font-bold font-mono tabular-nums text-[#101B35] mt-1">
                   {formatINR(calc.monthlyEmi)}
                 </p>
               </div>
 
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-                <p className="text-sm text-slate-600">Total Interest Payable</p>
-                <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
+              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                  Total Interest Payable
+                </p>
+                <p className="text-2xl font-bold font-mono tabular-nums text-[#101B35] mt-1">
                   {formatINR(calc.totalInterest)}
                 </p>
               </div>
 
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-                <p className="text-sm text-slate-600">Total Repayment</p>
-                <p className="text-xl font-bold font-mono tabular-nums text-slate-900 mt-1">
+              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                  Total Repayment
+                </p>
+                <p className="text-xl font-bold font-mono tabular-nums text-[#101B35] mt-1">
                   {formatINR(calc.totalRepayment)}
                 </p>
               </div>
 
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-                <p className="text-sm text-slate-600">All Monthly EMIs Combined</p>
-                <p className="text-xl font-bold font-mono tabular-nums text-slate-900 mt-1">
+              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                  All Monthly EMIs Combined
+                </p>
+                <p className="text-xl font-bold font-mono tabular-nums text-[#101B35] mt-1">
                   {formatINR(calc.totalMonthlyDebt)}
                 </p>
               </div>
             </div>
 
             {/* Principal vs Interest Visual Bar */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm text-slate-700">
-                <span>
+            <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2.5">
+              <div className="flex items-center justify-between text-xs font-semibold text-[#101B35]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#1749F5]" />
                   Principal:{' '}
-                  <span className="font-mono font-semibold tabular-nums">{principalShare}%</span>
+                  <span className="font-mono tabular-nums">{principalShare}%</span>
                 </span>
-                <span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
                   Interest:{' '}
-                  <span className="font-mono font-semibold tabular-nums">{interestShare}%</span>
+                  <span className="font-mono tabular-nums">{interestShare}%</span>
                 </span>
               </div>
-              <div className="h-3 w-full rounded-full bg-amber-200 overflow-hidden flex">
+              <div className="h-3 w-full rounded-full bg-amber-300/80 overflow-hidden flex">
                 <div
-                  className="bg-blue-700 h-full"
+                  className="bg-[#1749F5] h-full transition-all duration-300"
                   style={{ width: `${principalShare}%` }}
                 />
               </div>
             </div>
+
+            {/* Year-by-year repayment graph */}
+            <RepaymentChart
+              loanAmount={form.loanAmount}
+              annualInterestRate={form.annualInterestRate}
+              tenureMonths={form.tenureMonths}
+              monthlyEmi={calc.monthlyEmi}
+              formatMoney={formatINR}
+            />
 
             {/* Risk Flags */}
             {calc.riskFlags.length > 0 && (

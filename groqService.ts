@@ -46,6 +46,9 @@ export interface RetryOptions {
   sleepFn?: (ms: number) => Promise<void>;
 }
 
+export const AI_NOT_CONFIGURED_MESSAGE =
+  'AI service is not configured. Please add an API key to enable this feature.';
+
 let cachedClient: Groq | null = null;
 let cachedKey = '';
 
@@ -53,10 +56,14 @@ export function isApiKeyConfigured(): boolean {
   return (process.env.GROQ_API_KEY || '').trim().length > 0;
 }
 
+export function getAiProviderStatus(): 'configured' | 'key_not_set' {
+  return isApiKeyConfigured() ? 'configured' : 'key_not_set';
+}
+
 /** Centralized, cached Groq client. The key is only ever read from the server environment. */
 export function getGroqClient(): Groq {
   const apiKey = (process.env.GROQ_API_KEY || '').trim();
-  if (!apiKey) throw new Error('GROQ_API_KEY is not configured. Please add it to the server .env file.');
+  if (!apiKey) throw new Error(AI_NOT_CONFIGURED_MESSAGE);
   if (!cachedClient || cachedKey !== apiKey) {
     cachedClient = new Groq({ apiKey, maxRetries: 0 });
     cachedKey = apiKey;
@@ -107,8 +114,16 @@ export function mapAiError(error: unknown): MappedAiError {
   const i = errInfo(error);
   const retryAfterSeconds = i.retryAfterMs !== null ? Math.max(1, Math.ceil(i.retryAfterMs / 1000)) : undefined;
 
-  if (/GROQ_API_KEY is not configured/i.test(i.message)) {
-    return { status: 503, code: 'API_KEY_MISSING', message: 'GROQ_API_KEY is not configured on the server. Please add it to the .env file.', retryable: false };
+  if (
+    /GROQ_API_KEY is not configured|AI service is not configured/i.test(i.message) ||
+    !isApiKeyConfigured()
+  ) {
+    return {
+      status: 503,
+      code: 'API_KEY_MISSING',
+      message: AI_NOT_CONFIGURED_MESSAGE,
+      retryable: false,
+    };
   }
   if (i.status === 401 || i.code === 'invalid_api_key') {
     return { status: 401, code: 'API_KEY_INVALID', message: 'The configured GROQ_API_KEY is invalid. Please update it in the server .env file.', retryable: false };
@@ -184,7 +199,12 @@ export async function withRetry<T>(
         console.warn(`[TalkTantra AI] endpoint=${endpoint} model=${model} attempt=${attempt + 1} status=error code=${mapped.code} http=${mapped.status} duration=${Date.now() - started}ms`);
 
         if ((err as { noRetry?: boolean })?.noRetry) throw err;
-        if (mapped.code === 'API_KEY_MISSING' || mapped.code === 'API_KEY_INVALID' || mapped.code === 'PERMISSION_DENIED' || mapped.code === 'PAYLOAD_TOO_LARGE' || mapped.code === 'BAD_REQUEST') {
+        if (mapped.code === 'API_KEY_MISSING' || mapped.code === 'API_KEY_INVALID' || mapped.code === 'PERMISSION_DENIED' || mapped.code === 'PAYLOAD_TOO_LARGE') {
+          throw err;
+        }
+        // Retry json_validate_failed (HTTP 400 from Groq when the model misses a JSON brace or hits token cap)
+        const rawErrInfo = errInfo(err);
+        if (mapped.code === 'BAD_REQUEST' && !/json_validate_failed|failed_generation|max_tokens/i.test(`${rawErrInfo.code} ${rawErrInfo.message}`)) {
           throw err;
         }
         // These are per-model conditions: try the next configured model immediately.

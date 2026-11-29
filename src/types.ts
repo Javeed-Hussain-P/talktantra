@@ -27,6 +27,19 @@ export interface SuggestedDraftPayload {
   recipient: string;
   subject: string;
   body: string;
+  applicantName?: string;
+  applicantContact?: string;
+}
+
+export interface CompletedApplicationPayload {
+  title: string;
+  category: SuggestedDraftPayload['category'];
+  recipient: string;
+  subject: string;
+  body: string;
+  applicantName: string;
+  applicantContact: string;
+  filledAnswers: Array<{ label: string; answer: string }>;
 }
 
 export interface VoiceChatMessage {
@@ -36,6 +49,7 @@ export interface VoiceChatMessage {
   timestamp: string;
   language?: SupportedLanguage;
   suggestedDraft?: SuggestedDraftPayload | null;
+  completedApplication?: CompletedApplicationPayload | null;
 }
 
 export interface GroundingSource {

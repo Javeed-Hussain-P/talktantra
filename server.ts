@@ -7,8 +7,10 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
 import {
+  AI_NOT_CONFIGURED_MESSAGE,
   checkChat,
   checkModelAvailability,
+  getAiProviderStatus,
   getModelConfig,
   isApiKeyConfigured,
   mapAiError,
@@ -225,17 +227,26 @@ async function startServer() {
 
   app.get('/api/health', async (req: Request, res: Response) => {
     const apiKeyConfigured = isApiKeyConfigured();
-    const modelDiagnostics = req.query.checkModels === 'true' ? await checkModelAvailability(true) : undefined;
-    // This performs one tiny real request against the free tier, so it only runs on demand.
-    const chat = req.query.checkChat === 'true' && apiKeyConfigured ? await checkChat() : undefined;
-    const degraded =
-      !apiKeyConfigured || (modelDiagnostics && !modelDiagnostics.catalogReachable) || (chat && !chat.ok);
-    res.status(degraded ? 503 : 200).json({
-      status: degraded ? 'degraded' : 'ok',
+    const aiProviderStatus = getAiProviderStatus();
+    const modelDiagnostics =
+      req.query.checkModels === 'true' && apiKeyConfigured
+        ? await checkModelAvailability(true)
+        : undefined;
+    // This performs one tiny real request against the free tier, so it only runs on demand when a key is present.
+    const chat =
+      req.query.checkChat === 'true' && apiKeyConfigured ? await checkChat() : undefined;
+    res.status(200).json({
+      status: 'ok',
+      backend: 'healthy',
       service: 'TalkTantra API',
       provider: 'groq',
-      timestamp: new Date().toISOString(),
+      aiStatus: aiProviderStatus,
+      aiProvider: {
+        name: 'groq',
+        status: aiProviderStatus,
+      },
       apiKeyConfigured,
+      timestamp: new Date().toISOString(),
       models: getModelConfig(),
       ...(modelDiagnostics ? { modelDiagnostics } : {}),
       ...(chat ? { chat } : {}),
@@ -673,24 +684,116 @@ Respond with ONLY one JSON object (no markdown) in exactly this shape:
     }
   });
 
+  // 6. Voice-Guided Application Auto-Fill (fills placeholders from spoken answers without fabricating facts)
+  app.post('/api/actions/autofill', async (req: Request, res: Response) => {
+    try {
+      const draft = (req.body?.draft ?? {}) as Record<string, unknown>;
+      const rawAnswers = Array.isArray(req.body?.answers) ? req.body.answers : [];
+      const language = typeof req.body?.language === 'string' ? req.body.language : 'en-IN';
+      const languageLabel = LANGUAGE_NAMES[language] || LANGUAGE_NAMES['en-IN'];
+
+      const bodyText = typeof draft.body === 'string' ? draft.body.trim() : '';
+      if (!bodyText) {
+        res.status(400).json({ error: 'Draft letter body is required for auto-fill.' });
+        return;
+      }
+
+      const answers: Array<{ field: string; label: string; answer: string }> = rawAnswers
+        .filter((a: unknown) => a && typeof a === 'object' && typeof (a as { answer?: unknown }).answer === 'string' && (a as { answer: string }).answer.trim())
+        .map((a: { field?: string; label?: string; answer: string }) => ({
+          field: String(a.field || ''),
+          label: String(a.label || a.field || 'Detail'),
+          answer: a.answer.trim().slice(0, 400),
+        }));
+
+      const todayStr = new Date().toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+      });
+
+      const prompt = `Fill in this official citizen application draft accurately using ONLY the citizen's provided details below.
+Language for the completed application and confirmation: ${languageLabel}
+Today's Date: ${todayStr}
+
+Current Draft:
+- Title: ${String(draft.title || 'Citizen Application')}
+- Recipient: ${String(draft.recipient || '')}
+- Subject: ${String(draft.subject || '')}
+- Applicant Name: ${String(draft.applicantName || '')}
+- Applicant Contact/Address: ${String(draft.applicantContact || '')}
+- Letter Body:
+${bodyText.slice(0, 4000)}
+
+Citizen's Spoken/Provided Details:
+${answers.map((a, idx) => `${idx + 1}. ${a.label}: ${a.answer}`).join('\n') || 'None provided'}
+
+Strict Rules:
+1. Replace every matching [Bracketed Placeholder] in recipient, subject, and body with the citizen's exact provided details.
+2. Replace [Date] or date placeholders with Today's Date (${todayStr}) unless the citizen gave a different date.
+3. Populate applicantName with the citizen's full name and applicantContact with their phone/address if provided.
+4. NEVER fabricate or guess any detail that was not provided; keep any unanswered placeholder clearly marked in brackets.
+5. Keep the letter polite, clean, formal, and ready to review and download.
+
+Respond with ONLY one JSON object (no markdown) in exactly this shape:
+{"applicantName": string, "applicantContact": string, "recipient": string, "subject": string, "body": string, "voiceConfirmation": string (1-2 warm sentences in ${languageLabel} confirming the application is filled and ready to review)}`;
+
+      const response = await chatCompletion({
+        messages: [
+          {
+            role: 'system',
+            content: 'You are TalkTantra, a careful citizen application assistant. Output only valid JSON and never invent personal details.',
+          },
+          { role: 'user', content: prompt },
+        ],
+        json: true,
+        maxTokens: 2500,
+        timeoutMs: 30000,
+        endpoint: '/api/actions/autofill',
+      });
+
+      const parsed = parseJsonLoose<Record<string, unknown>>(response.text) ?? {};
+      res.json({
+        applicantName: String(parsed.applicantName ?? draft.applicantName ?? ''),
+        applicantContact: String(parsed.applicantContact ?? draft.applicantContact ?? ''),
+        recipient: String(parsed.recipient ?? draft.recipient ?? ''),
+        subject: String(parsed.subject ?? draft.subject ?? ''),
+        body: String(parsed.body ?? bodyText),
+        voiceConfirmation: String(
+          parsed.voiceConfirmation ||
+            'Your application has been filled with your details. Please review it below before approving.'
+        ),
+      });
+    } catch (error) {
+      sendMappedError(res, error);
+    }
+  });
+
   // Catch-all JSON 404 for unknown API routes so they never fall through to Vite HTML
   app.use('/api', (_req: Request, res: Response) => {
     res.status(404).json({ error: 'API endpoint not found.' });
   });
 
-  // Multer & Express error handler (always JSON for /api/*)
+  // Multer & Express error handler (always JSON for /api/*, never expose stack traces or credentials)
   app.use((err: unknown, req: Request, res: Response, next: express.NextFunction) => {
     if (err instanceof multer.MulterError) {
       if (err.code === 'LIMIT_FILE_SIZE') {
         res.status(400).json({ error: 'File is too large. Maximum allowed size is 10 MB.' });
         return;
       }
-      res.status(400).json({ error: err.message });
+      res.status(400).json({ error: 'Unable to upload file. Please check the file and try again.' });
       return;
     }
     if (req.path.startsWith('/api')) {
-      const msg = err instanceof Error ? err.message : 'Unexpected server error.';
-      res.status(500).json({ error: msg });
+      if (!isApiKeyConfigured()) {
+        res.status(503).json({
+          error: AI_NOT_CONFIGURED_MESSAGE,
+          code: 'API_KEY_MISSING',
+          retryable: false,
+        });
+        return;
+      }
+      res.status(500).json({ error: 'Unexpected server error. Please try again.' });
       return;
     }
     next(err);
@@ -712,8 +815,22 @@ Respond with ONLY one JSON object (no markdown) in exactly this shape:
     }
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`TalkTantra server running at http://localhost:${PORT}`);
+  const server = app.listen(PORT, '0.0.0.0', () => {
+    const aiState = getAiProviderStatus();
+    console.log(`\n  TalkTantra Citizen AI is ready!`);
+    console.log(`  ➜  Local:   http://localhost:${PORT}/`);
+    console.log(`  ➜  Health:  http://localhost:${PORT}/api/health`);
+    console.log(`  ➜  AI Key:  ${aiState}\n`);
+  });
+
+  server.on('error', (err: NodeJS.ErrnoException) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error(`\n  Port ${PORT} is already in use.`);
+      console.error(`  ➜  If TalkTantra is already running, open: http://localhost:${PORT}/\n`);
+      process.exit(1);
+    }
+    console.error('Server failed to start:', err.message);
+    process.exit(1);
   });
 }
 
